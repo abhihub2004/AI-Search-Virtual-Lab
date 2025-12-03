@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Experiment 5 – AO* Search | AI Search Virtual Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: #050816;
+      --bg-main: rgba(7,11,31,0.92);
+      --bg-card: rgba(9,14,41,0.98);
+      --accent: #46a0ff;
+      --accent-soft: rgba(70,160,255,0.16);
+      --border-subtle: #1b233b;
+      --text-main: #f9fbff;
+      --text-soft: #a3b0d9;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #222a54 0, #050816 45%, #01020a 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 26px 16px;
+    }
+
+    .shell {
+      max-width: 1200px;
+      width: 100%;
+      background: var(--bg-main);
+      border-radius: 24px;
+      border: 1px solid rgba(158,173,255,0.5);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 22px 12px;
+      border-bottom: 1px solid rgba(138,153,245,0.4);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(90,148,255,0.45), transparent 65%),
+        radial-gradient(circle at 100% 0%, rgba(255,107,203,0.25), transparent 70%),
+        linear-gradient(90deg, #050816, #050816);
+    }
+
+    header .eyebrow {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #d0dcff;
+      opacity: 0.85;
+      margin-bottom: 4px;
+    }
+
+    header h1 {
+      font-size: 22px;
+      letter-spacing: 0.02em;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .content-layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0,1fr);
+      min-height: 460px;
+    }
+
+    /* LEFT NAV */
+
+    .nav-panel {
+      border-right: 1px solid var(--border-subtle);
+      padding: 14px 14px 16px;
+      background: radial-gradient(circle at top left, rgba(86,106,255,0.22), transparent 65%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .nav-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #909bd0;
+      margin-bottom: 4px;
+    }
+
+    .tab-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      width: 100%;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 8px 11px;
+      font-size: 13px;
+      color: var(--text-soft);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.08s ease;
+    }
+
+    .tab-btn span.label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #4b567a;
+    }
+
+    .tab-btn:hover {
+      background: rgba(86,106,255,0.18);
+      border-color: rgba(86,106,255,0.7);
+      color: #e5ecff;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(90deg, #465bff, #7a5cff);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 10px 24px rgba(43,65,255,0.6);
+      transform: translateY(1px);
+    }
+
+    .tab-btn.active .tab-dot {
+      background: #ffffff;
+    }
+
+    .back-link {
+      margin-top: auto;
+      font-size: 11px;
+      color: #a7b6ff;
+      opacity: 0.9;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    /* RIGHT CONTENT */
+
+    .tab-content-wrap {
+      padding: 16px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-pane {
+      display: none;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      padding: 16px 18px 18px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.7);
+      max-height: 560px;
+      overflow: auto;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    h2.section-title {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    h3 {
+      font-size: 15px;
+      margin: 10px 0 4px;
+    }
+
+    p, li {
+      font-size: 13px;
+      color: var(--text-soft);
+      line-height: 1.6;
+    }
+
+    ul { padding-left: 20px; margin-top: 4px; }
+    ol { padding-left: 20px; margin-top: 4px; }
+    strong { color: #e3e7ff; }
+
+    /* SIMULATION STYLES */
+
+    .sim-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.4fr);
+      gap: 16px;
+      margin-top: 6px;
+    }
+
+    .sim-panel {
+      background: radial-gradient(circle at top left, rgba(116,140,255,0.18), transparent 60%),
+                  rgba(7,11,31,0.96);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 12px 12px;
+      font-size: 13px;
+    }
+
+    .sim-panel h4 {
+      margin-bottom: 4px;
+      font-size: 14px;
+      color: #e5ebff;
+    }
+
+    .info-note {
+      font-size: 11px;
+      color: #9ba7dd;
+      margin-bottom: 6px;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 500;
+      display: block;
+      margin-top: 6px;
+      margin-bottom: 2px;
+      color: #d0d7ff;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      border-radius: 9px;
+      border: 1px solid #2a3561;
+      background: rgba(4,7,25,0.9);
+      color: var(--text-main);
+      padding: 7px 8px;
+      font-family: Consolas, Menlo, monospace;
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 70px;
+      max-height: 140px;
+    }
+
+    textarea:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(70,160,255,0.45);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button.run-btn, button.clear-btn, button.step-btn {
+      border-radius: 999px;
+      border: none;
+      padding: 7px 14px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.08s ease, box-shadow 0.15s;
+    }
+
+    button.run-btn {
+      background: linear-gradient(90deg, #46a0ff, #7a5cff);
+      color: #fff;
+      box-shadow: 0 10px 20px rgba(44,110,255,0.7);
+    }
+
+    button.run-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(44,110,255,0.85);
+    }
+
+    button.step-btn {
+      background: rgba(9,13,38,0.96);
+      color: #c9d4ff;
+      border: 1px solid #39457d;
+    }
+
+    button.step-btn:hover {
+      background: rgba(21,29,70,0.96);
+    }
+
+    button.clear-btn {
+      background: rgba(9,13,38,0.96);
+      color: #c9d4ff;
+      border: 1px solid #303b6d;
+    }
+
+    button.clear-btn:hover {
+      background: rgba(21,29,70,0.96);
+    }
+
+    .speed-label {
+      font-size: 11px;
+      color: #9ba7dd;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .speed-label input[type="range"] {
+      flex: 1;
+    }
+
+    .output-box {
+      background: rgba(4,7,24,0.95);
+      border-radius: 10px;
+      border: 1px solid #2a3561;
+      padding: 8px 9px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #dbe3ff;
+      white-space: pre-wrap;
+      max-height: 160px;
+      overflow-y: auto;
+      margin-top: 6px;
+    }
+
+    .output-box span.label {
+      color: #8aa2ff;
+    }
+
+    /* Canvas panel */
+    .canvas-wrapper {
+      background: radial-gradient(circle at top, rgba(90,148,255,0.2), transparent 60%),
+                  rgba(3,6,21,0.96);
+      border-radius: 14px;
+      border: 1px solid #242f5d;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .canvas-wrapper header {
+      border: none;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .canvas-wrapper h4 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      color: #e5ebff;
+    }
+
+    .canvas-wrapper p {
+      font-size: 11px;
+      color: #9ba7dd;
+    }
+
+    canvas {
+      border-radius: 10px;
+      background: #060818;
+      border: 1px solid #252f5c;
+      display: block;
+      width: 100%;
+    }
+
+    @media (max-width: 900px) {
+      .content-layout {
+        grid-template-columns: 1fr;
+      }
+      .nav-panel {
+        border-right: none;
+        border-bottom: 1px solid var(--border-subtle);
+        flex-direction: row;
+        gap: 6px;
+        overflow-x: auto;
+      }
+      .nav-title { display: none; }
+      .tab-list { flex-direction: row; }
+      .back-link { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .sim-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="eyebrow">Experiment 5 &mdash; AO* Search</div>
+    <h1>AO* Search on AND–OR Graphs</h1>
+    <p>Visualise how AO* finds an optimal solution subgraph in an AND–OR search space using costs and heuristics.</p>
+  </header>
+
+  <div class="content-layout">
+    <!-- LEFT NAV -->
+    <aside class="nav-panel">
+      <div class="nav-title">Sections</div>
+      <ul class="tab-list">
+        <li><button class="tab-btn active" data-tab="theory">
+          <span class="label"><span class="tab-dot"></span>Theory</span><span>●</span>
+        </button></li>
+        <li><button class="tab-btn" data-tab="procedure">
+          <span class="label"><span class="tab-dot"></span>Procedure</span><span>●</span>
+        </button></li>
+        <li><button class="tab-btn" data-tab="simulation">
+          <span class="label"><span class="tab-dot"></span>Simulation</span><span>●</span>
+        </button></li>
+        <li><button class="tab-btn" data-tab="observation">
+          <span class="label"><span class="tab-dot"></span>Observation</span><span>●</span>
+        </button></li>
+      </ul>
+
+      <div class="back-link" onclick="window.location.href='index.html'">
+        ← Back to Dashboard
+      </div>
+    </aside>
+
+    <!-- RIGHT CONTENT -->
+    <section class="tab-content-wrap">
+      <!-- THEORY -->
+      <div id="tab-theory" class="tab-pane active">
+        <h2 class="section-title">Theory</h2>
+        <p>
+          <strong>AO* search</strong> is an informed search strategy designed for
+          <strong>AND–OR graphs</strong>, where solving a node may require solving
+          <em>all</em> of its children (AND) or <em>one</em> of several alternatives (OR).
+        </p>
+        <p>
+          AO* uses a heuristic estimate <em>h(n)</em> and edge costs to iteratively improve
+          a <strong>partial solution graph</strong>, backing up costs (like dynamic programming)
+          until the start node is labeled as solved with minimal cost.
+        </p>
+
+        <h3>Key Concepts</h3>
+        <ul>
+          <li><strong>OR arc</strong>: from node N to a single child C. Solving N means solving C.</li>
+          <li><strong>AND arc</strong>: from node N to a <em>set</em> of children {C₁, C₂, …}. Solving N
+              means solving <strong>all</strong> children in that set.</li>
+          <li>For each node N, AO* keeps the best outgoing arc (OR or AND) with minimal estimated cost.</li>
+        </ul>
+
+        <h3>Cost Back-Up</h3>
+        <ul>
+          <li>For an OR arc N → C with cost <em>c</em>:<br/>
+              <code>cost = c + h(C)</code></li>
+          <li>For an AND arc N → {C₁, …, Ck} with cost <em>c</em>:<br/>
+              <code>cost = c + h(C₁) + ... + h(Ck)</code></li>
+          <li><code>h(N)</code> becomes the minimum cost over all outgoing arcs from N.</li>
+          <li>If all children on the best arc of N are solved, then N becomes <strong>solved</strong>.</li>
+        </ul>
+
+        <h3>Algorithm (Outline)</h3>
+        <ul>
+          <li>Start with an initial estimate h(n) for all nodes (heuristic).</li>
+          <li>Initialize the solution graph to contain only the start node.</li>
+          <li>Repeat:
+            <ul>
+              <li>Follow current best arcs starting at the start node to select a
+                  <strong>non-solved node</strong> to expand.</li>
+              <li>Evaluate all its outgoing arcs using the backup rules above,
+                  choose the minimal one as the best arc, and update h(node).</li>
+              <li>Propagate updated costs upward to parent nodes, possibly changing their
+                  best arcs and h-values.</li>
+              <li>Mark nodes solved when their best children are solved (AND: all children; OR: one child).</li>
+            </ul>
+          </li>
+          <li>Stop when the start node is solved. The marked arcs form the <strong>optimal solution subgraph</strong>.</li>
+        </ul>
+      </div>
+
+      <!-- PROCEDURE -->
+      <div id="tab-procedure" class="tab-pane">
+        <h2 class="section-title">Procedure</h2>
+        <ol>
+          <li>Enter the AND–OR arcs under <strong>Simulation → Input Panel</strong> using the format:
+              <ul style="margin-top:4px;">
+                <li><code>Parent OR Child cost</code> &nbsp; (e.g., <code>A OR B 3</code>)</li>
+                <li><code>Parent AND Child1,Child2,... cost</code> &nbsp; (e.g., <code>A AND B,C 5</code>)</li>
+              </ul>
+          </li>
+          <li>Enter heuristic values for each node in the format
+              <code>node h(node)</code> per line (for example: <code>A 4</code>).</li>
+          <li>The system automatically detects all unique node labels and positions them in a circle.</li>
+          <li>Specify the start node (root of the AND–OR graph).</li>
+          <li>Click <strong>Run (Auto)</strong> to watch AO* iteratively update h-values and solution arcs,
+              or use <strong>Step</strong> to move one update at a time.</li>
+          <li>Observe:
+            <ul>
+              <li>Expanded / processed nodes (blue),</li>
+              <li>Current node (orange),</li>
+              <li>Final solution subgraph (cyan arcs and nodes) once the start node becomes solved.</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+
+      <!-- SIMULATION -->
+      <div id="tab-simulation" class="tab-pane">
+        <h2 class="section-title">Interactive Simulation</h2>
+        <p>
+          This simulation draws an AND–OR graph from your arc list, arranges nodes automatically and animates AO*.
+          You can model decomposable problems where some nodes require solving multiple sub-problems together (AND)
+          and others offer alternative choices (OR).
+        </p>
+
+        <div class="sim-layout">
+          <!-- INPUT PANEL -->
+          <div class="sim-panel">
+            <h4>Input Panel</h4>
+            <p class="info-note">
+              Each line defines an arc:<br/>
+              <code>Parent OR Child cost</code> or <code>Parent AND Child1,Child2 cost</code><br/>
+              Example: <code>S OR A 2</code>, <code>S AND B,C 4</code>
+            </p>
+
+            <label for="ao-edges">AND–OR Arcs</label>
+            <textarea id="ao-edges">S OR A 2
+S AND B,C 4
+A OR G 5
+B OR G 3
+C OR G 2</textarea>
+
+            <p class="info-note" style="margin-top:8px;">
+              Heuristic values: <code>node h(node)</code> &mdash; estimate of remaining cost
+              from node to goal (0 for solved/goal nodes).
+            </p>
+            <label for="ao-heuristics">Heuristics h(n)</label>
+            <textarea id="ao-heuristics">S 7
+A 6
+B 4
+C 3
+G 0</textarea>
+
+            <label for="ao-start">Start (root) Node</label>
+            <input type="text" id="ao-start" value="S" />
+
+            <div class="btn-row">
+              <button class="run-btn" id="btn-auto">▶ Run (Auto)</button>
+              <button class="step-btn" id="btn-step">Step</button>
+              <button class="clear-btn" id="btn-reset">Reset</button>
+            </div>
+
+            <div class="speed-label">
+              <span>Speed</span>
+              <input type="range" id="speedRange" min="200" max="1500" value="700" />
+            </div>
+
+            <div id="ao-output" class="output-box">
+              <span class="label">Hint:</span> click <strong>Run (Auto)</strong> or <strong>Step</strong>
+              to see AO* updating h-values, choosing best AND/OR arcs, and marking the solution subgraph.
+            </div>
+          </div>
+
+          <!-- CANVAS PANEL -->
+          <div class="canvas-wrapper">
+            <header>
+              <h4>Graph Visualisation</h4>
+              <p>
+                Nodes are auto-placed in a circle. Colours:
+                <strong>white</strong> = not yet processed,
+                <strong>blue</strong> = processed / in current solution graph,
+                <strong>orange</strong> = current node,
+                <strong>cyan</strong> = final solution subgraph.<br/>
+                Node labels show current h(n); AND arcs are drawn slightly thicker.
+              </p>
+            </header>
+            <canvas id="graphCanvas" width="640" height="380"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- OBSERVATION -->
+      <div id="tab-observation" class="tab-pane">
+        <h2 class="section-title">Observation & Result</h2>
+        <p>
+          Try different AND–OR structures and heuristic values and note:
+        </p>
+        <ul>
+          <li>How AO* may choose an AND alternative (multiple children) if its combined cost is lower
+              than a single OR child.</li>
+          <li>How cost updates are propagated upward, changing the best arc for parent nodes.</li>
+          <li>How the final solution subgraph contains exactly those arcs required to solve the root
+              with minimum total cost.</li>
+        </ul>
+        <p>
+          <strong>Result:</strong> AO* incrementally improves a partial solution graph in an AND–OR search space,
+          backing up costs with heuristic guidance until it finds a minimal-cost solution subgraph
+          starting from the chosen root node.
+        </p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  // ===== Tab switching =====
+  const tabButtons = document.querySelectorAll('.tab-btn');
+  const tabPanes = {
+    theory: document.getElementById('tab-theory'),
+    procedure: document.getElementById('tab-procedure'),
+    simulation: document.getElementById('tab-simulation'),
+    observation: document.getElementById('tab-observation')
+  };
+
+  tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-tab');
+      tabButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      Object.keys(tabPanes).forEach(key => {
+        tabPanes[key].classList.toggle('active', key === tab);
+      });
+    });
+  });
+
+  // ===== Graph + AO* animation =====
+  const canvas = document.getElementById('graphCanvas');
+  const ctx = canvas.getContext('2d');
+  const outputBox = document.getElementById('ao-output');
+  const speedRange = document.getElementById('speedRange');
+
+  let aostarState = {
+    nodes: [],
+    arcs: [],          // {parent, type:'OR'|'AND', children:[], cost}
+    positions: {},
+    heuristicsInit: {}, // initial heuristic
+    steps: [],
+    stepIndex: 0,
+    timer: null,
+    start: null
+  };
+
+  function parseAOEdges(text) {
+    const lines = text.trim().split(/\n+/);
+    const arcs = [];
+    const nodeSet = new Set();
+
+    for (let line of lines) {
+      line = line.trim();
+      if (!line) continue;
+      const parts = line.split(/\s+/);
+      if (parts.length < 4) continue;
+
+      const parent = parts[0];
+      const type = parts[1].toUpperCase();
+      const childrenRaw = parts[2];
+      const cost = parseFloat(parts[3]);
+      const children = childrenRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+      arcs.push({
+        parent,
+        type: type === 'AND' ? 'AND' : 'OR',
+        children,
+        cost: isNaN(cost) ? 0 : cost
+      });
+
+      nodeSet.add(parent);
+      children.forEach(c => nodeSet.add(c));
+    }
+
+    return { arcs, nodes: Array.from(nodeSet) };
+  }
+
+  function parseHeuristics(text) {
+    const lines = text.trim().split(/\n+/);
+    const h = {};
+    for (let line of lines) {
+      line = line.trim();
+      if (!line) continue;
+      const parts = line.split(/\s+/);
+      if (parts.length < 2) continue;
+      const node = parts[0];
+      const value = parseFloat(parts[1]);
+      h[node] = isNaN(value) ? 0 : value;
+    }
+    return h;
+  }
+
+  function layoutNodes(nodes) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = Math.min(w, h) / 2 - 50;
+    const positions = {};
+    const n = nodes.length || 1;
+    for (let i = 0; i < n; i++) {
+      const angle = (2 * Math.PI * i) / n - Math.PI / 2;
+      positions[nodes[i]] = {
+        x: cx + radius * Math.cos(angle),
+        y: cy + radius * Math.sin(angle)
+      };
+    }
+    return positions;
+  }
+
+  function buildParents(nodes, arcs) {
+    const parents = {};
+    nodes.forEach(n => parents[n] = new Set());
+    arcs.forEach(a => {
+      a.children.forEach(c => {
+        if (!parents[c]) parents[c] = new Set();
+        parents[c].add(a.parent);
+      });
+    });
+    return parents;
+  }
+
+  function buildOutgoing(nodes, arcs) {
+    const out = {};
+    nodes.forEach(n => out[n] = []);
+    arcs.forEach(a => {
+      if (!out[a.parent]) out[a.parent] = [];
+      out[a.parent].push(a);
+    });
+    return out;
+  }
+
+  // Simplified AO* over fixed AND–OR graph
+  function computeAOStar(nodes, arcs, start, heuristicsInit, maxIterations = 40) {
+    const parents = buildParents(nodes, arcs);
+    const outgoing = buildOutgoing(nodes, arcs);
+
+    const h = {};
+    const solved = {};
+    const bestArc = {};
+
+    nodes.forEach(n => {
+      h[n] = n in heuristicsInit ? heuristicsInit[n] : 0;
+      solved[n] = (outgoing[n].length === 0); // terminal if no outgoing arcs
+    });
+
+    const steps = [];
+
+    function arcCost(arc) {
+      if (arc.type === 'OR') {
+        const c = arc.children[0];
+        return arc.cost + (isFinite(h[c]) ? h[c] : Infinity);
+      } else {
+        // AND: cost + sum of children
+        let sum = 0;
+        for (const c of arc.children) {
+          sum += (isFinite(h[c]) ? h[c] : Infinity);
+        }
+        return arc.cost + sum;
+      }
+    }
+
+    function updateNodeValue(node) {
+      const arcsOut = outgoing[node];
+      if (!arcsOut || arcsOut.length === 0) {
+        // terminal node: keep its h as given
+        return;
+      }
+      let best = null;
+      let bestCost = Infinity;
+      for (const arc of arcsOut) {
+        const c = arcCost(arc);
+        if (c < bestCost) {
+          bestCost = c;
+          best = arc;
+        }
+      }
+      bestArc[node] = best;
+      h[node] = bestCost;
+      // check solved condition:
+      if (best.type === 'OR') {
+        const child = best.children[0];
+        solved[node] = solved[child];
+      } else {
+        solved[node] = best.children.every(c => solved[c]);
+      }
+    }
+
+    function propagateUp(node) {
+      // recompute for this node
+      updateNodeValue(node);
+      // propagate to parents
+      if (parents[node]) {
+        parents[node].forEach(p => propagateUp(p));
+      }
+    }
+
+    function collectSolutionNodes() {
+      // follow best arcs from start to get current partial solution graph
+      const solNodes = new Set();
+      const solArcs = new Set();
+      function dfs(n) {
+        if (solNodes.has(n)) return;
+        solNodes.add(n);
+        const arc = bestArc[n];
+        if (!arc) return;
+        solArcs.add(arc);
+        arc.children.forEach(c => dfs(c));
+      }
+      dfs(start);
+      return { solNodes, solArcs };
+    }
+
+    function pickNextNodeToExpand() {
+      // in a proper AO*, we traverse current best solution graph
+      // here we approximate by exploring nodes reachable via solution graph
+      const { solNodes } = collectSolutionNodes();
+      let candidate = null;
+      let bestVal = Infinity;
+      solNodes.forEach(n => {
+        if (!solved[n] && outgoing[n].length > 0) {
+          if (h[n] < bestVal) {
+            bestVal = h[n];
+            candidate = n;
+          }
+        }
+      });
+      return candidate;
+    }
+
+    // initial backups so that bestArc is defined where possible
+    nodes.forEach(n => {
+      if (outgoing[n].length > 0) updateNodeValue(n);
+    });
+
+    // main loop
+    let iter = 0;
+    while (!solved[start] && iter < maxIterations) {
+      iter++;
+      const current = pickNextNodeToExpand();
+      if (!current) break; // nothing to expand
+
+      // "expand" current: here arcs are already known, so we just recompute cost
+      updateNodeValue(current);
+      propagateUp(current);
+
+      const { solNodes, solArcs } = collectSolutionNodes();
+
+      // snapshot
+      steps.push({
+        current,
+        hSnapshot: { ...h },
+        solvedSnapshot: { ...solved },
+        bestArcSnapshot: JSON.parse(JSON.stringify(bestArc)),
+        solutionNodes: Array.from(solNodes),
+        solutionArcs: Array.from(solArcs).map(a => ({
+          parent: a.parent,
+          type: a.type,
+          children: a.children.slice(),
+          cost: a.cost
+        }))
+      });
+    }
+
+    const finalSolution = collectSolutionNodes();
+
+    return {
+      steps,
+      finalSolutionNodes: Array.from(finalSolution.solNodes),
+      finalSolutionArcs: Array.from(finalSolution.solArcs).map(a => ({
+        parent: a.parent,
+        type: a.type,
+        children: a.children.slice(),
+        cost: a.cost
+      })),
+      error: null
+    };
+  }
+
+  function drawGraph(stepIndex = -1, highlightSolution = false) {
+    const { nodes, arcs, positions, steps, start } = aostarState;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let current = null;
+    let hSnapshot = {};
+    let solvedSnapshot = {};
+    let solutionNodes = new Set();
+    let solutionArcKey = new Set();
+
+    if (stepIndex >= 0 && stepIndex < steps.length) {
+      const step = steps[stepIndex];
+      current = step.current;
+      hSnapshot = step.hSnapshot || {};
+      solvedSnapshot = step.solvedSnapshot || {};
+      if (highlightSolution) {
+        step.solutionNodes.forEach(n => solutionNodes.add(n));
+        step.solutionArcs.forEach(a => {
+          solutionArcKey.add(a.parent + "->" + a.children.join(','));
+        });
+      }
+    } else if (highlightSolution && steps.length > 0) {
+      const last = steps[steps.length - 1];
+      last.solutionNodes.forEach(n => solutionNodes.add(n));
+      last.solutionArcs.forEach(a => {
+        solutionArcKey.add(a.parent + "->" + a.children.join(','));
+      });
+      hSnapshot = last.hSnapshot || {};
+      solvedSnapshot = last.solvedSnapshot || {};
+    }
+
+    // draw arcs
+    arcs.forEach(a => {
+      const parentPos = positions[a.parent];
+      if (!parentPos) return;
+      a.children.forEach(child => {
+        const childPos = positions[child];
+        if (!childPos) return;
+
+        const key = a.parent + "->" + a.children.join(',');
+        const onSolution = solutionArcKey.has(key);
+
+        ctx.beginPath();
+        ctx.moveTo(parentPos.x, parentPos.y);
+        ctx.lineTo(childPos.x, childPos.y);
+        ctx.lineWidth = a.type === 'AND' ? 2.3 : 1.4;
+        ctx.strokeStyle = onSolution ? "#35f4ff" : "rgba(190,198,255,0.7)";
+        ctx.stroke();
+
+        // mark AND label in the middle (optional)
+        if (a.type === 'AND' && a.children.length > 1) {
+          const mx = (parentPos.x + childPos.x) / 2;
+          const my = (parentPos.y + childPos.y) / 2;
+          ctx.font = "10px Inter, system-ui, sans-serif";
+          ctx.fillStyle = "#c1c8ff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("&", mx, my - 6);
+        }
+      });
+    });
+
+    // draw nodes
+    nodes.forEach(n => {
+      const pos = positions[n];
+      if (!pos) return;
+
+      let fill = "#101326";
+      let border = "#d9e0ff";
+
+      const isSolved = solvedSnapshot[n];
+      const inSolution = solutionNodes.has(n);
+
+      if (inSolution) {
+        fill = "#0be3ff";
+        border = "#0be3ff";
+      } else if (n === current) {
+        fill = "#ffb341";
+        border = "#ffb341";
+      } else if (isSolved) {
+        fill = "#4b7bff";
+        border = "#4b7bff";
+      }
+
+      if (n === start) border = "#76ffb5";
+
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 18, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = border;
+      ctx.stroke();
+
+      // Node name
+      ctx.fillStyle = "#050816";
+      ctx.font = "bold 13px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(n, pos.x, pos.y + 1);
+
+      // h(n) label
+      const hv = hSnapshot[n];
+      const hText = (typeof hv === "number" && isFinite(hv)) ? hv.toFixed(1).replace(/\.0$/, "") : "?";
+      ctx.font = "11px Inter, system-ui, sans-serif";
+      ctx.fillStyle = "#c1c8ff";
+      ctx.fillText("h=" + hText, pos.x, pos.y + 24);
+    });
+  }
+
+  function resetAOStarState() {
+    if (aostarState.timer) {
+      clearInterval(aostarState.timer);
+    }
+    aostarState.timer = null;
+    aostarState.steps = [];
+    aostarState.stepIndex = 0;
+    drawGraph(-1, false);
+    outputBox.textContent = "";
+  }
+
+  function prepareAOStar() {
+    resetAOStarState();
+
+    const edgesText = document.getElementById('ao-edges').value;
+    const heuristicsText = document.getElementById('ao-heuristics').value;
+    const start = document.getElementById('ao-start').value.trim();
+
+    if (!start) {
+      outputBox.textContent = "Please enter a start (root) node.";
+      return false;
+    }
+
+    const { arcs, nodes } = parseAOEdges(edgesText);
+    if (nodes.length === 0) {
+      outputBox.textContent = "Please enter at least one AND–OR arc.";
+      return false;
+    }
+
+    const heuristics = parseHeuristics(heuristicsText);
+
+    if (!nodes.includes(start)) {
+      outputBox.textContent = `Start node "${start}" does not appear in the AND–OR arcs.`;
+      return false;
+    }
+
+    aostarState.nodes = nodes;
+    aostarState.arcs = arcs;
+    aostarState.positions = layoutNodes(nodes);
+    aostarState.heuristicsInit = heuristics;
+    aostarState.start = start;
+
+    const result = computeAOStar(nodes, arcs, start, heuristics);
+
+    if (result.error) {
+      drawGraph(-1, false);
+      outputBox.textContent = result.error;
+      return false;
+    }
+
+    aostarState.steps = result.steps;
+    aostarState.stepIndex = 0;
+
+    drawGraph(-1, false);
+    outputBox.textContent =
+      "Prepared AO* with " + nodes.length + " node(s) and " +
+      arcs.length + " arc(s).\nUse Step or Run (Auto) to see AO* refine the solution graph.";
+    return true;
+  }
+
+  function showStep(idx) {
+    const max = aostarState.steps.length;
+    if (max === 0) {
+      outputBox.textContent = "No steps to show. Click Run or Step to prepare AO*.";
+      return;
+    }
+    if (idx >= max) idx = max - 1;
+    aostarState.stepIndex = idx;
+    const step = aostarState.steps[idx];
+
+    drawGraph(idx, false);
+
+    const hSnapshot = step.hSnapshot || {};
+    const solvedSnapshot = step.solvedSnapshot || {};
+    const solutionNodes = new Set(step.solutionNodes || []);
+
+    const hInfo = Object.keys(hSnapshot)
+      .sort()
+      .map(n => n + ":" + (isFinite(hSnapshot[n]) ? hSnapshot[n].toFixed(2) : "∞"))
+      .join(", ");
+
+    const solvedList = Object.keys(solvedSnapshot)
+      .filter(n => solvedSnapshot[n])
+      .sort()
+      .join(", ");
+
+    const solNodesList = Array.from(solutionNodes).sort().join(" -> ");
+
+    let s = "";
+    s += "Step " + (idx + 1) + " of " + max + "\n";
+    s += "Current node (being updated): " + step.current + "\n";
+    s += "Current h-values: " + (hInfo || "∅") + "\n";
+    s += "Solved nodes: " + (solvedList || "∅") + "\n";
+    s += "Nodes in current solution graph (from start): " + (solNodesList || "∅") + "\n";
+    if (idx === max - 1) {
+      s += "\nIf the start node is solved and a cyan solution subgraph appears, AO* has converged.";
+    }
+    outputBox.textContent = s;
+  }
+
+  function highlightFinalSolution() {
+    drawGraph(aostarState.steps.length - 1, true);
+    let s = outputBox.textContent;
+    s += "\n\nCyan nodes and arcs show the final solution subgraph chosen by AO*.\n";
+    s += "These arcs together represent the minimal-cost way to solve the root, given your heuristics.";
+    outputBox.textContent = s;
+  }
+
+  // Button handlers
+  document.getElementById('btn-auto').addEventListener('click', () => {
+    if (aostarState.steps.length === 0) {
+      const ok = prepareAOStar();
+      if (!ok) return;
+    }
+
+    if (aostarState.timer) {
+      clearInterval(aostarState.timer);
+      aostarState.timer = null;
+      return;
+    }
+
+    const delay = parseInt(speedRange.value, 10) || 700;
+    aostarState.stepIndex = 0;
+    showStep(0);
+
+    aostarState.timer = setInterval(() => {
+      aostarState.stepIndex++;
+      if (aostarState.stepIndex >= aostarState.steps.length) {
+        clearInterval(aostarState.timer);
+        aostarState.timer = null;
+        highlightFinalSolution();
+        return;
+      }
+      showStep(aostarState.stepIndex);
+    }, delay);
+  });
+
+  document.getElementById('btn-step').addEventListener('click', () => {
+    if (aostarState.timer) {
+      clearInterval(aostarState.timer);
+      aostarState.timer = null;
+    }
+    if (aostarState.steps.length === 0) {
+      const ok = prepareAOStar();
+      if (!ok) return;
+    }
+    if (aostarState.stepIndex >= aostarState.steps.length) {
+      highlightFinalSolution();
+      return;
+    }
+    showStep(aostarState.stepIndex);
+    aostarState.stepIndex++;
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    resetAOStarState();
+    outputBox.textContent = "";
+  });
+
+  // Initial blank graph
+  drawGraph(-1, false);
+</script>
+</body>
+</html>

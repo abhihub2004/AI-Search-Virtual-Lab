@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Experiment 4 – A* Search | AI Search Virtual Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: #050816;
+      --bg-main: rgba(7,11,31,0.92);
+      --bg-card: rgba(9,14,41,0.98);
+      --accent: #46a0ff;
+      --accent-soft: rgba(70,160,255,0.16);
+      --border-subtle: #1b233b;
+      --text-main: #f9fbff;
+      --text-soft: #a3b0d9;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #222a54 0, #050816 45%, #01020a 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 26px 16px;
+    }
+
+    .shell {
+      max-width: 1200px;
+      width: 100%;
+      background: var(--bg-main);
+      border-radius: 24px;
+      border: 1px solid rgba(158,173,255,0.5);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.85);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 16px 22px 12px;
+      border-bottom: 1px solid rgba(138,153,245,0.4);
+      background:
+        radial-gradient(circle at 0% 0%, rgba(90,148,255,0.45), transparent 65%),
+        radial-gradient(circle at 100% 0%, rgba(255,107,203,0.25), transparent 70%),
+        linear-gradient(90deg, #050816, #050816);
+    }
+
+    header .eyebrow {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #d0dcff;
+      opacity: 0.85;
+      margin-bottom: 4px;
+    }
+
+    header h1 {
+      font-size: 22px;
+      letter-spacing: 0.02em;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .content-layout {
+      display: grid;
+      grid-template-columns: 220px minmax(0,1fr);
+      min-height: 460px;
+    }
+
+    /* LEFT NAV */
+
+    .nav-panel {
+      border-right: 1px solid var(--border-subtle);
+      padding: 14px 14px 16px;
+      background: radial-gradient(circle at top left, rgba(86,106,255,0.22), transparent 65%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .nav-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #909bd0;
+      margin-bottom: 4px;
+    }
+
+    .tab-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      width: 100%;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 8px 11px;
+      font-size: 13px;
+      color: var(--text-soft);
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.08s ease;
+    }
+
+    .tab-btn span.label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #4b567a;
+    }
+
+    .tab-btn:hover {
+      background: rgba(86,106,255,0.18);
+      border-color: rgba(86,106,255,0.7);
+      color: #e5ecff;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(90deg, #465bff, #7a5cff);
+      color: #fff;
+      border-color: transparent;
+      box-shadow: 0 10px 24px rgba(43,65,255,0.6);
+      transform: translateY(1px);
+    }
+
+    .tab-btn.active .tab-dot {
+      background: #ffffff;
+    }
+
+    .back-link {
+      margin-top: auto;
+      font-size: 11px;
+      color: #a7b6ff;
+      opacity: 0.9;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .back-link:hover {
+      text-decoration: underline;
+    }
+
+    /* RIGHT CONTENT */
+
+    .tab-content-wrap {
+      padding: 16px 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-pane {
+      display: none;
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      padding: 16px 18px 18px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.7);
+      max-height: 560px;
+      overflow: auto;
+    }
+
+    .tab-pane.active {
+      display: block;
+    }
+
+    h2.section-title {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    h3 {
+      font-size: 15px;
+      margin: 10px 0 4px;
+    }
+
+    p, li {
+      font-size: 13px;
+      color: var(--text-soft);
+      line-height: 1.6;
+    }
+
+    ul { padding-left: 20px; margin-top: 4px; }
+    ol { padding-left: 20px; margin-top: 4px; }
+    strong { color: #e3e7ff; }
+
+    /* SIMULATION STYLES */
+
+    .sim-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.4fr);
+      gap: 16px;
+      margin-top: 6px;
+    }
+
+    .sim-panel {
+      background: radial-gradient(circle at top left, rgba(116,140,255,0.18), transparent 60%),
+                  rgba(7,11,31,0.96);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      padding: 10px 12px 12px;
+      font-size: 13px;
+    }
+
+    .sim-panel h4 {
+      margin-bottom: 4px;
+      font-size: 14px;
+      color: #e5ebff;
+    }
+
+    .info-note {
+      font-size: 11px;
+      color: #9ba7dd;
+      margin-bottom: 6px;
+    }
+
+    label {
+      font-size: 12px;
+      font-weight: 500;
+      display: block;
+      margin-top: 6px;
+      margin-bottom: 2px;
+      color: #d0d7ff;
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      border-radius: 9px;
+      border: 1px solid #2a3561;
+      background: rgba(4,7,25,0.9);
+      color: var(--text-main);
+      padding: 7px 8px;
+      font-family: Consolas, Menlo, monospace;
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 70px;
+      max-height: 140px;
+    }
+
+    textarea:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(70,160,255,0.45);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    button.run-btn, button.clear-btn, button.step-btn {
+      border-radius: 999px;
+      border: none;
+      padding: 7px 14px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.08s ease, box-shadow 0.15s;
+    }
+
+    button.run-btn {
+      background: linear-gradient(90deg, #46a0ff, #7a5cff);
+      color: #fff;
+      box-shadow: 0 10px 20px rgba(44,110,255,0.7);
+    }
+
+    button.run-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 28px rgba(44,110,255,0.85);
+    }
+
+    button.step-btn {
+      background: rgba(9,13,38,0.96);
+      color: #c9d4ff;
+      border: 1px solid #39457d;
+    }
+
+    button.step-btn:hover {
+      background: rgba(21,29,70,0.96);
+    }
+
+    button.clear-btn {
+      background: rgba(9,13,38,0.96);
+      color: #c9d4ff;
+      border: 1px solid #303b6d;
+    }
+
+    button.clear-btn:hover {
+      background: rgba(21,29,70,0.96);
+    }
+
+    .speed-label {
+      font-size: 11px;
+      color: #9ba7dd;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .speed-label input[type="range"] {
+      flex: 1;
+    }
+
+    .output-box {
+      background: rgba(4,7,24,0.95);
+      border-radius: 10px;
+      border: 1px solid #2a3561;
+      padding: 8px 9px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #dbe3ff;
+      white-space: pre-wrap;
+      max-height: 160px;
+      overflow-y: auto;
+      margin-top: 6px;
+    }
+
+    .output-box span.label {
+      color: #8aa2ff;
+    }
+
+    /* Canvas panel */
+    .canvas-wrapper {
+      background: radial-gradient(circle at top, rgba(90,148,255,0.2), transparent 60%),
+                  rgba(3,6,21,0.96);
+      border-radius: 14px;
+      border: 1px solid #242f5d;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .canvas-wrapper header {
+      border: none;
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .canvas-wrapper h4 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      color: #e5ebff;
+    }
+
+    .canvas-wrapper p {
+      font-size: 11px;
+      color: #9ba7dd;
+    }
+
+    canvas {
+      border-radius: 10px;
+      background: #060818;
+      border: 1px solid #252f5c;
+      display: block;
+      width: 100%;
+    }
+
+    @media (max-width: 900px) {
+      .content-layout {
+        grid-template-columns: 1fr;
+      }
+      .nav-panel {
+        border-right: none;
+        border-bottom: 1px solid var(--border-subtle);
+        flex-direction: row;
+        gap: 6px;
+        overflow-x: auto;
+      }
+      .nav-title { display: none; }
+      .tab-list { flex-direction: row; }
+      .back-link { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .sim-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="eyebrow">Experiment 4 &mdash; A* Search</div>
+    <h1>A* Search: Optimal Path with g(n)+h(n)</h1>
+    <p>Visualise how A* combines path cost and heuristic estimate to explore a weighted graph efficiently.</p>
+  </header>
+
+  <div class="content-layout">
+    <!-- LEFT NAV -->
+    <aside class="nav-panel">
+      <div class="nav-title">Sections</div>
+      <ul class="tab-list">
+        <li><button class="tab-btn active" data-tab="theory">
+          <span class="label"><span class="tab-dot"></span>Theory</span><span>●</span>
+        </button></li>
+        <li><button class="tab-btn" data-tab="procedure">
+          <span class="label"><span class="tab-dot"></span>Procedure</span><span>●</span>
+        </button></li>
+        <li><button class="tab-btn" data-tab="simulation">
+          <span class="label"><span class="tab-dot"></span>Simulation</span><span>●</span>
+        </button></li>
+        <li><button class="tab-btn" data-tab="observation">
+          <span class="label"><span class="tab-dot"></span>Observation</span><span>●</span>
+        </button></li>
+      </ul>
+
+      <div class="back-link" onclick="window.location.href='index.html'">
+        ← Back to Dashboard
+      </div>
+    </aside>
+
+    <!-- RIGHT CONTENT -->
+    <section class="tab-content-wrap">
+      <!-- THEORY -->
+      <div id="tab-theory" class="tab-pane active">
+        <h2 class="section-title">Theory</h2>
+        <p>
+          <strong>A* Search</strong> is an informed search strategy that uses both the
+          <strong>cost so far</strong> <em>g(n)</em> and a <strong>heuristic estimate</strong> of the
+          remaining cost <em>h(n)</em>. For each node, A* uses the evaluation function:
+        </p>
+        <p style="margin-top:6px; margin-bottom:6px;">
+          <strong>f(n) = g(n) + h(n)</strong>
+        </p>
+        <p>
+          At each step, A* expands the node with the smallest <strong>f(n)</strong> in the frontier.
+          In graphs with non-negative edge costs and an <strong>admissible and consistent heuristic</strong>,
+          A* is both <strong>complete</strong> and <strong>optimal</strong>.
+        </p>
+
+        <h3>Key Idea</h3>
+        <ul>
+          <li>Maintain a <strong>priority queue</strong> (frontier) ordered by f(n) = g(n) + h(n).</li>
+          <li>g(n): cost from the start node to n (like Uniform Cost Search).</li>
+          <li>h(n): heuristic estimate from n to the goal (like Greedy Best First Search).</li>
+          <li>A* balances exploration of cheap paths so far and promising directions to the goal.</li>
+        </ul>
+
+        <h3>Algorithm (Outline)</h3>
+        <ul>
+          <li>Insert the start node into a priority queue with g(start) = 0 and f(start) = h(start).</li>
+          <li>While the priority queue is not empty:
+            <ul>
+              <li>Remove the node <em>n</em> with the smallest f(n).</li>
+              <li>If <em>n</em> is the goal, stop and reconstruct the path.</li>
+              <li>For each neighbour <em>c</em> of <em>n</em> with edge cost cost(n,c):
+                <ul>
+                  <li>Compute tentative cost: <code>g'(c) = g(n) + cost(n,c)</code>.</li>
+                  <li>If <code>g'(c)</code> is cheaper than any known cost for c:
+                    <ul>
+                      <li>Update g(c) and parent(c).</li>
+                      <li>Set f(c) = g(c) + h(c) and insert/update c in the priority queue.</li>
+                    </ul>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+          </li>
+          <li>Reconstruct the path from goal back to start using the parent links.</li>
+        </ul>
+      </div>
+
+      <!-- PROCEDURE -->
+      <div id="tab-procedure" class="tab-pane">
+        <h2 class="section-title">Procedure</h2>
+        <ol>
+          <li>Enter the graph edges under <strong>Simulation → Input Panel</strong> using the format
+              <code>from to cost</code> per line (for example: <code>A B 3</code>).</li>
+          <li>Enter heuristic values for each node using the format <code>node h(node)</code> per line
+              (for example: <code>A 5</code>).</li>
+          <li>The system automatically detects all unique node labels and positions them in a circle.</li>
+          <li>Specify start and goal nodes.</li>
+          <li>Click <strong>Run (Auto)</strong> to watch A* expand nodes in order of increasing
+              f(n) = g(n) + h(n), or use <strong>Step</strong> to move one expansion at a time.</li>
+          <li>Observe expanded nodes (blue), current node (orange) and final optimal path (cyan).
+              Each node shows its g(n), h(n), and f(n) values.</li>
+        </ol>
+      </div>
+
+      <!-- SIMULATION -->
+      <div id="tab-simulation" class="tab-pane">
+        <h2 class="section-title">Interactive Simulation</h2>
+        <p>
+          This simulation draws a weighted graph from your edge list, arranges nodes automatically and animates A*.
+          You can rename nodes (A, B, C, S, G, 1, 2, 3, ...) and design any graph with non-negative edge costs
+          and user-provided heuristics.
+        </p>
+
+        <div class="sim-layout">
+          <!-- INPUT PANEL -->
+          <div class="sim-panel">
+            <h4>Input Panel</h4>
+            <p class="info-note">
+              Each line defines a <strong>weighted directed edge</strong>: <code>from to cost</code>.<br />
+              For an undirected edge between A and B, enter both <code>A B w</code> and <code>B A w</code>.
+            </p>
+
+            <label for="astar-edges">Edges</label>
+            <textarea id="astar-edges">S A 1
+S B 4
+A C 2
+B D 5
+C G 3
+D G 1</textarea>
+
+            <p class="info-note" style="margin-top:8px;">
+              Heuristic values: <code>node h(node)</code> &mdash; an estimate of cost from node to goal.
+            </p>
+            <label for="astar-heuristics">Heuristics h(n)</label>
+            <textarea id="astar-heuristics">S 6
+A 4
+B 7
+C 2
+D 3
+G 0</textarea>
+
+            <label for="astar-start">Start Node</label>
+            <input type="text" id="astar-start" value="S" />
+
+            <label for="astar-goal">Goal Node</label>
+            <input type="text" id="astar-goal" value="G" />
+
+            <div class="btn-row">
+              <button class="run-btn" id="btn-auto">▶ Run (Auto)</button>
+              <button class="step-btn" id="btn-step">Step</button>
+              <button class="clear-btn" id="btn-reset">Reset</button>
+            </div>
+
+            <div class="speed-label">
+              <span>Speed</span>
+              <input type="range" id="speedRange" min="200" max="1500" value="700" />
+            </div>
+
+            <div id="astar-output" class="output-box">
+              <span class="label">Hint:</span> click <strong>Run (Auto)</strong> or <strong>Step</strong>
+              to see A* expanding nodes based on f(n) = g(n) + h(n).
+            </div>
+          </div>
+
+          <!-- CANVAS PANEL -->
+          <div class="canvas-wrapper">
+            <header>
+              <h4>Graph Visualisation</h4>
+              <p>
+                Nodes are auto-placed in a circle. A* colours:
+                <strong>white</strong> = unvisited/frontier,
+                <strong>blue</strong> = expanded (g fixed),
+                <strong>orange</strong> = current,
+                <strong>cyan</strong> = optimal path.
+                Node labels show g(n), h(n), and f(n).
+              </p>
+            </header>
+            <canvas id="graphCanvas" width="640" height="380"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- OBSERVATION -->
+      <div id="tab-observation" class="tab-pane">
+        <h2 class="section-title">Observation & Result</h2>
+        <p>
+          Try different weight and heuristic configurations and note:
+        </p>
+        <ul>
+          <li>The order in which nodes change from white → blue → (cyan for final path).</li>
+          <li>How A* balances g(n) (cost so far) and h(n) (estimated remaining cost) through f(n).</li>
+          <li>That with admissible and consistent heuristics, A* finds an <strong>optimal (least-cost) path</strong>.</li>
+          <li>How overestimating heuristics (non-admissible) can make A* faster but may lose optimality.</li>
+        </ul>
+        <p>
+          <strong>Result:</strong> A* search expands nodes in order of increasing f(n) = g(n) + h(n),
+          combining the strengths of Uniform Cost Search and Greedy Best First Search to obtain efficient
+          and optimal search in graphs with non-negative edge weights and suitable heuristics.
+        </p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  // ===== Tab switching =====
+  const tabButtons = document.querySelectorAll('.tab-btn');
+  const tabPanes = {
+    theory: document.getElementById('tab-theory'),
+    procedure: document.getElementById('tab-procedure'),
+    simulation: document.getElementById('tab-simulation'),
+    observation: document.getElementById('tab-observation')
+  };
+
+  tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.getAttribute('data-tab');
+      tabButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      Object.keys(tabPanes).forEach(key => {
+        tabPanes[key].classList.toggle('active', key === tab);
+      });
+    });
+  });
+
+  // ===== Graph + A* animation =====
+  const canvas = document.getElementById('graphCanvas');
+  const ctx = canvas.getContext('2d');
+  const outputBox = document.getElementById('astar-output');
+  const speedRange = document.getElementById('speedRange');
+
+  let astarState = {
+    nodes: [],
+    edges: [],
+    positions: {},
+    heuristics: {},
+    steps: [],
+    path: [],
+    stepIndex: 0,
+    timer: null,
+    start: null,
+    goal: null
+  };
+
+  function parseEdges(text) {
+    const lines = text.trim().split(/\n+/);
+    const edges = [];
+    const nodeSet = new Set();
+    for (let line of lines) {
+      line = line.trim();
+      if (!line) continue;
+      const parts = line.split(/\s+/);
+      if (parts.length < 2) continue;
+      const from = parts[0];
+      const to = parts[1];
+      let cost = 1;
+      if (parts.length >= 3) {
+        const parsed = parseFloat(parts[2]);
+        cost = isNaN(parsed) ? 1 : parsed;
+      }
+      edges.push({ from, to, cost });
+      nodeSet.add(from);
+      nodeSet.add(to);
+    }
+    return { edges, nodes: Array.from(nodeSet) };
+  }
+
+  function parseHeuristics(text) {
+    const lines = text.trim().split(/\n+/);
+    const h = {};
+    for (let line of lines) {
+      line = line.trim();
+      if (!line) continue;
+      const parts = line.split(/\s+/);
+      if (parts.length < 2) continue;
+      const node = parts[0];
+      const value = parseFloat(parts[1]);
+      h[node] = isNaN(value) ? 0 : value;
+    }
+    return h;
+  }
+
+  function layoutNodes(nodes) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = Math.min(w, h) / 2 - 50;
+    const positions = {};
+    const n = nodes.length || 1;
+    for (let i = 0; i < n; i++) {
+      const angle = (2 * Math.PI * i) / n - Math.PI / 2;
+      positions[nodes[i]] = {
+        x: cx + radius * Math.cos(angle),
+        y: cy + radius * Math.sin(angle)
+      };
+    }
+    return positions;
+  }
+
+  function buildGraphAdj(nodes, edges) {
+    const g = {};
+    nodes.forEach(n => (g[n] = []));
+    edges.forEach(e => {
+      if (!g[e.from]) g[e.from] = [];
+      g[e.from].push({ to: e.to, cost: e.cost });
+      if (!g[e.to]) g[e.to] = g[e.to] || [];
+    });
+    return g;
+  }
+
+  function computeAStar(nodes, edges, start, goal, heuristics) {
+    const graph = buildGraphAdj(nodes, edges);
+    const visited = new Set(); // expanded nodes (closed set)
+    const parent = {};
+    const gCost = {};
+    const frontier = [];
+    const steps = [];
+
+    if (!graph[start]) {
+      return { steps: [], path: [], error: `Start node "${start}" not in graph.` };
+    }
+    if (!graph[goal]) {
+      return { steps: [], path: [], error: `Goal node "${goal}" not in graph.` };
+    }
+
+    const h = node => (node in heuristics ? heuristics[node] : 0);
+
+    nodes.forEach(n => { gCost[n] = Infinity; });
+    gCost[start] = 0;
+    frontier.push({ node: start, g: 0, h: h(start), f: h(start) });
+
+    while (frontier.length > 0) {
+      // Extract node with minimum f
+      let bestIdx = 0;
+      for (let i = 1; i < frontier.length; i++) {
+        if (frontier[i].f < frontier[bestIdx].f) bestIdx = i;
+      }
+      const currentObj = frontier.splice(bestIdx, 1)[0];
+      const node = currentObj.node;
+
+      if (visited.has(node)) continue;
+      visited.add(node);
+
+      // Snapshot for this step
+      steps.push({
+        current: node,
+        visited: new Set(visited),
+        gCost: { ...gCost },
+        frontier: frontier.map(f => ({ node: f.node, g: f.g, h: f.h, f: f.f }))
+      });
+
+      if (node === goal) break;
+
+      (graph[node] || []).forEach(edge => {
+        const nbr = edge.to;
+        const tentativeG = gCost[node] + edge.cost;
+        if (tentativeG < gCost[nbr]) {
+          gCost[nbr] = tentativeG;
+          parent[nbr] = node;
+          const hVal = h(nbr);
+          const fVal = tentativeG + hVal;
+          frontier.push({ node: nbr, g: tentativeG, h: hVal, f: fVal });
+        }
+      });
+    }
+
+    const path = [];
+    if (goal === start && visited.has(start)) {
+      path.push(start);
+    } else if (goal in parent || goal === start) {
+      let cur = goal;
+      while (cur !== undefined) {
+        path.push(cur);
+        if (cur === start) break;
+        cur = parent[cur];
+      }
+      path.reverse();
+    }
+
+    return { steps, path, error: null };
+  }
+
+  function drawGraph(stepIndex = -1, finalPath = []) {
+    const { nodes, edges, positions, steps, start, goal, heuristics } = astarState;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let visitedSet = new Set();
+    let current = null;
+    let gSnapshot = {};
+
+    if (stepIndex >= 0 && stepIndex < steps.length) {
+      visitedSet = steps[stepIndex].visited;
+      current = steps[stepIndex].current;
+      gSnapshot = steps[stepIndex].gCost || {};
+    }
+
+    const pathSet = new Set(finalPath);
+
+    // edges
+    ctx.lineWidth = 1.5;
+    edges.forEach(e => {
+      const p1 = positions[e.from];
+      const p2 = positions[e.to];
+      if (!p1 || !p2) return;
+      const onPath = pathSet.has(e.from) && pathSet.has(e.to);
+      ctx.strokeStyle = onPath ? "#35f4ff" : "rgba(190,198,255,0.7)";
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+
+      // Edge weight label
+      const mx = (p1.x + p2.x) / 2;
+      const my = (p1.y + p2.y) / 2;
+      ctx.font = "11px Inter, system-ui, sans-serif";
+      ctx.fillStyle = "#c1c8ff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(e.cost, mx, my - 8);
+    });
+
+    // nodes
+    nodes.forEach(n => {
+      const pos = positions[n];
+      if (!pos) return;
+
+      let fill = "#101326";
+      let border = "#d9e0ff";
+
+      if (pathSet.has(n)) {
+        fill = "#0be3ff";
+        border = "#0be3ff";
+      } else if (n === current) {
+        fill = "#ffb341";
+        border = "#ffb341";
+      } else if (visitedSet.has(n)) {
+        fill = "#4b7bff";
+        border = "#4b7bff";
+      }
+
+      if (n === start) border = "#76ffb5";
+      if (n === goal) border = "#ff6bcb";
+
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, 18, 0, Math.PI * 2);
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = border;
+      ctx.stroke();
+
+      // Node label (name)
+      ctx.fillStyle = "#050816";
+      ctx.font = "bold 13px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(n, pos.x, pos.y + 1);
+
+      // g, h, f labels
+      const gVal = gSnapshot && isFinite(gSnapshot[n]) ? gSnapshot[n] : (n === astarState.start ? 0 : Infinity);
+      const hVal = n in heuristics ? heuristics[n] : 0;
+      const fVal = (gVal === Infinity) ? "∞" : gVal + hVal;
+      ctx.font = "10px Inter, system-ui, sans-serif";
+      ctx.fillStyle = "#c1c8ff";
+      ctx.fillText("g=" + (gVal === Infinity ? "∞" : gVal), pos.x, pos.y + 22);
+      ctx.fillText("h=" + hVal + " f=" + fVal, pos.x, pos.y + 34);
+    });
+  }
+
+  function resetAStarState() {
+    if (astarState.timer) {
+      clearInterval(astarState.timer);
+    }
+    astarState.timer = null;
+    astarState.steps = [];
+    astarState.path = [];
+    astarState.stepIndex = 0;
+    drawGraph(-1, []);
+    outputBox.textContent = "";
+  }
+
+  function prepareAStar() {
+    resetAStarState();
+    const edgesText = document.getElementById('astar-edges').value;
+    const heuristicsText = document.getElementById('astar-heuristics').value;
+    const start = document.getElementById('astar-start').value.trim();
+    const goal = document.getElementById('astar-goal').value.trim();
+
+    if (!start || !goal) {
+      outputBox.textContent = "Please enter both start and goal nodes.";
+      return false;
+    }
+
+    const { edges, nodes } = parseEdges(edgesText);
+    if (nodes.length === 0) {
+      outputBox.textContent = "Please enter at least one edge.";
+      return false;
+    }
+
+    const heuristics = parseHeuristics(heuristicsText);
+    astarState.nodes = nodes;
+    astarState.edges = edges;
+    astarState.positions = layoutNodes(nodes);
+    astarState.heuristics = heuristics;
+    astarState.start = start;
+    astarState.goal = goal;
+
+    const result = computeAStar(nodes, edges, start, goal, heuristics);
+    if (result.error) {
+      drawGraph(-1, []);
+      outputBox.textContent = result.error +
+        " Also ensure you've provided heuristic values (h(n)) for relevant nodes.";
+      return false;
+    }
+
+    astarState.steps = result.steps;
+    astarState.path = result.path;
+    astarState.stepIndex = 0;
+
+    drawGraph(-1, []);
+    outputBox.textContent =
+      "Prepared A* with " + nodes.length + " node(s) and " +
+      edges.length + " edge(s).\nUse Step or Run (Auto) to start the traversal.";
+    return true;
+  }
+
+  function showStep(idx) {
+    const max = astarState.steps.length;
+    if (max === 0) {
+      outputBox.textContent = "No steps to show. Click Run or Step to prepare A*.";
+      return;
+    }
+    if (idx >= max) idx = max - 1;
+    astarState.stepIndex = idx;
+    const step = astarState.steps[idx];
+
+    drawGraph(idx, []);
+
+    const visitedArr = Array.from(step.visited);
+    const gSnapshot = step.gCost || {};
+    const frontierSnapshot = step.frontier || [];
+
+    const gStrings = Object.keys(gSnapshot)
+      .map(n => n + ":" + (isFinite(gSnapshot[n]) ? gSnapshot[n] : "∞"))
+      .join(", ");
+
+    const frontierStr = frontierSnapshot
+      .map(f => f.node + "(g=" + f.g + ", h=" + f.h + ", f=" + f.f + ")")
+      .join("; ");
+
+    let s = "";
+    s += "Step " + (idx + 1) + " of " + max + "\n";
+    s += "Current node: " + step.current + "\n";
+    s += "Expanded (closed set): " + (visitedArr.length ? visitedArr.join(" -> ") : "∅") + "\n";
+    s += "g-costs: " + (gStrings || "∅") + "\n";
+    s += "Frontier [node(g,h,f)]: " + (frontierStr || "∅") + "\n";
+    if (idx === max - 1 && astarState.path.length) {
+      s += "\nFinal Path (A*): " + astarState.path.join(" -> ");
+    }
+    outputBox.textContent = s;
+  }
+
+  function highlightFinalPath() {
+    drawGraph(astarState.steps.length - 1, astarState.path);
+    let s = outputBox.textContent;
+    let totalCost = null;
+    if (astarState.steps.length > 0 && astarState.path.length) {
+      const lastStep = astarState.steps[astarState.steps.length - 1];
+      const gSnapshot = lastStep.gCost || {};
+      if (isFinite(gSnapshot[astarState.goal])) {
+        totalCost = gSnapshot[astarState.goal];
+      }
+    }
+    if (astarState.path.length) {
+      s += "\n\nOptimal path (according to A*): " + astarState.path.join(" -> ");
+      if (totalCost !== null) {
+        s += "  (total cost = " + totalCost + ")";
+      }
+      s += "\nIf your heuristic is admissible & consistent, this path is guaranteed optimal.";
+    } else {
+      s += "\n\nNo path found between start and goal.";
+    }
+    outputBox.textContent = s;
+  }
+
+  // Button handlers
+  document.getElementById('btn-auto').addEventListener('click', () => {
+    if (astarState.steps.length === 0) {
+      const ok = prepareAStar();
+      if (!ok) return;
+    }
+
+    if (astarState.timer) {
+      // if already playing, stop
+      clearInterval(astarState.timer);
+      astarState.timer = null;
+      return;
+    }
+
+    const delay = parseInt(speedRange.value, 10) || 700;
+    astarState.stepIndex = 0;
+    showStep(0);
+
+    astarState.timer = setInterval(() => {
+      astarState.stepIndex++;
+      if (astarState.stepIndex >= astarState.steps.length) {
+        clearInterval(astarState.timer);
+        astarState.timer = null;
+        highlightFinalPath();
+        return;
+      }
+      showStep(astarState.stepIndex);
+    }, delay);
+  });
+
+  document.getElementById('btn-step').addEventListener('click', () => {
+    if (astarState.timer) {
+      clearInterval(astarState.timer);
+      astarState.timer = null;
+    }
+    if (astarState.steps.length === 0) {
+      const ok = prepareAStar();
+      if (!ok) return;
+    }
+    if (astarState.stepIndex >= astarState.steps.length) {
+      highlightFinalPath();
+      return;
+    }
+    showStep(astarState.stepIndex);
+    astarState.stepIndex++;
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    resetAStarState();
+    outputBox.textContent = "";
+  });
+
+  // Initial blank graph
+  drawGraph(-1, []);
+</script>
+</body>
+</html>

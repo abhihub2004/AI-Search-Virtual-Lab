@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Search Virtual Lab</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-body: #050816;
+      --bg-main: #070b1f;
+      --bg-card: #0d1024;
+      --accent: #46a0ff;
+      --accent-soft: rgba(70,160,255,0.18);
+      --border-subtle: #1b233b;
+      --text-main: #f9fbff;
+      --text-soft: #a3b0d9;
+      --sidebar-width: 260px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --shadow-soft: 0 18px 40px rgba(0,0,0,0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #1f2343 0, #050816 45%, #02030b 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    .app-shell {
+      display: flex;
+      width: 100%;
+      min-height: 100vh;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: linear-gradient(180deg, #050816 0%, #050816 40%, #050816 100%);
+      border-right: 1px solid #151b30;
+      padding: 20px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      box-shadow: 8px 0 30px rgba(0,0,0,0.7);
+      position: relative;
+      z-index: 2;
+    }
+
+    .lab-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-orb {
+      width: 38px;
+      height: 38px;
+      border-radius: 14px;
+      background: conic-gradient(from 140deg, #46a0ff, #7a5cff, #ff6bcb, #46a0ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(70,160,255,0.9);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .logo-orb::after {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 20% 0, rgba(255,255,255,0.3), transparent 55%),
+                  radial-gradient(circle at 80% 100%, rgba(0,0,0,0.7), #050816 70%);
+    }
+
+    .logo-orb span {
+      position: relative;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+    }
+
+    .lab-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .lab-title h1 {
+      font-size: 16px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .lab-title span {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--text-soft);
+      letter-spacing: 0.12em;
+    }
+
+    .nav-section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #5f6a8d;
+      margin: 6px 2px 4px;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item {
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .nav-link {
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 8px 11px;
+      font-size: 13px;
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.08s ease;
+    }
+
+    .nav-link span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-link .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #4b567a;
+    }
+
+    .nav-link .chevron {
+      font-size: 10px;
+      opacity: 0.7;
+    }
+
+    .nav-link:hover {
+      background: rgba(86,106,255,0.16);
+      border-color: rgba(86,106,255,0.6);
+      color: #e5ecff;
+    }
+
+    .nav-link.active {
+      background: linear-gradient(90deg, #465bff, #7a5cff);
+      border-color: transparent;
+      color: #fff;
+      transform: translateY(1px);
+      box-shadow: 0 8px 18px rgba(43,65,255,0.5);
+    }
+
+    .nav-link.active .dot {
+      background: #ffffff;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      font-size: 11px;
+      color: #5d6a94;
+      opacity: 0.9;
+    }
+
+    .sidebar-footer span {
+      display: block;
+    }
+
+    .sidebar-footer strong {
+      color: #c7d5ff;
+      font-weight: 600;
+    }
+
+    /* MAIN AREA */
+
+    .main {
+      flex: 1;
+      padding: 22px 32px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .page {
+      display: none;
+      flex: 1;
+    }
+
+    .page.active {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .page-header h2 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .page-header p {
+      font-size: 13px;
+      color: var(--text-soft);
+      max-width: 520px;
+      margin-top: 4px;
+    }
+
+    .badge-pill {
+      font-size: 11px;
+      text-transform: uppercase;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(158,173,255,0.6);
+      background: radial-gradient(circle at top, rgba(120,140,255,0.2), transparent 65%);
+      color: #cfd7ff;
+      letter-spacing: 0.16em;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .badge-pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #56ffcc;
+      box-shadow: 0 0 8px rgba(86,255,204,0.9);
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(260px,1fr));
+      gap: 18px;
+      margin-top: 6px;
+    }
+
+    .exp-card {
+      background: radial-gradient(circle at top left, rgba(86,106,255,0.25) 0, var(--bg-card) 40%, #050816 90%);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      padding: 16px 16px 14px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      transform: translateY(0);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .exp-card::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(70,160,255,0.15), transparent 55%),
+        radial-gradient(circle at 100% 0%, rgba(255,107,203,0.12), transparent 60%);
+      opacity: 0.7;
+      z-index: -1;
+    }
+
+    .exp-card:hover {
+      transform: translateY(-6px) scale(1.01);
+      box-shadow: 0 26px 50px rgba(0,0,0,0.85);
+      border-color: rgba(120,140,255,0.9);
+    }
+
+    .exp-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 10% 0%, #ffffff, transparent 55%),
+                  linear-gradient(135deg, #46a0ff, #7a5cff);
+      color: #02040c;
+      font-size: 17px;
+      font-weight: 700;
+      box-shadow: 0 12px 25px rgba(12,48,120,0.9);
+    }
+
+    .exp-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #f5f7ff;
+    }
+
+    .exp-sub {
+      font-size: 12px;
+      color: var(--text-soft);
+    }
+
+    .exp-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #7d8ac0;
+      margin-top: 4px;
+    }
+
+    .chip {
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(88,106,255,0.2);
+      border: 1px solid rgba(88,106,255,0.5);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: #c9d5ff;
+    }
+
+    .exp-link {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(143,163,255,0.8);
+      background: rgba(5,8,24,0.7);
+      color: #dbe3ff;
+      font-size: 12px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
+    }
+
+    .exp-link span.icon {
+      font-size: 13px;
+      transform: translateY(0.5px);
+    }
+
+    .exp-link:hover {
+      background: linear-gradient(90deg, #465bff, #7a5cff);
+      box-shadow: 0 12px 26px rgba(43,65,255,0.7);
+      transform: translateY(-1px);
+    }
+
+    /* About page */
+    .about-wrapper {
+      background: rgba(7,11,31,0.94);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-subtle);
+      padding: 18px 18px 16px;
+      box-shadow: var(--shadow-soft);
+      display: grid;
+      grid-template-columns: minmax(0,3fr) minmax(0,2.2fr);
+      gap: 20px;
+    }
+
+    .about-wrapper h3 {
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .about-wrapper p {
+      font-size: 13px;
+      color: var(--text-soft);
+      margin-bottom: 8px;
+    }
+
+    .about-wrapper ul {
+      list-style: none;
+      margin-top: 4px;
+    }
+
+    .about-wrapper li {
+      font-size: 13px;
+      color: #d0d7ff;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .about-wrapper li::before {
+      content: "▹";
+      font-size: 10px;
+      color: #7a96ff;
+    }
+
+    .about-right {
+      border-radius: 16px;
+      background: radial-gradient(circle at top, rgba(88,125,255,0.35), transparent 60%),
+                  linear-gradient(135deg, #10142b, #050816);
+      border: 1px solid rgba(143,163,255,0.55);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .stat-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .stat-pill {
+      flex: 1;
+      border-radius: 12px;
+      background: rgba(5,8,24,0.9);
+      border: 1px solid rgba(163,183,255,0.7);
+      padding: 10px 10px 8px;
+      font-size: 12px;
+      color: #d6e0ff;
+    }
+
+    .stat-pill span.label {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      color: #9eadff;
+      margin-bottom: 4px;
+    }
+
+    .stat-pill strong {
+      font-size: 18px;
+    }
+
+    .about-right-footer {
+      font-size: 11px;
+      color: #cfd7ff;
+      margin-top: 10px;
+      opacity: 0.9;
+    }
+
+    @media (max-width: 860px) {
+      .sidebar {
+        display: none;
+      }
+      .main {
+        padding: 16px;
+      }
+      .about-wrapper {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="lab-logo">
+      <div class="logo-orb"><span>AI</span></div>
+      <div class="lab-title">
+        <h1>SEARCH LAB</h1>
+        <span>virtual platform</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="nav-section-title">Navigation</div>
+      <ul class="nav-list">
+        <li class="nav-item">
+          <button class="nav-link active" data-page="dashboard">
+            <span><span class="dot"></span> Dashboard</span>
+            <span class="chevron">➜</span>
+          </button>
+        </li>
+        <li class="nav-item">
+          <button class="nav-link" data-page="about">
+            <span><span class="dot"></span> About Lab</span>
+            <span class="chevron">➜</span>
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div>
+      <div class="nav-section-title">Experiments</div>
+      <ul class="nav-list">
+        <li class="nav-item"><button class="nav-link" onclick="location.href='bfs.html'"><span><span class="dot"></span>BFS</span><span class="chevron">↗</span></button></li>
+        <li class="nav-item"><button class="nav-link" onclick="location.href='dfs.html'"><span><span class="dot"></span>DFS</span><span class="chevron">↗</span></button></li>
+        <li class="nav-item"><button class="nav-link" onclick="location.href='ucs.html'"><span><span class="dot"></span>Uniform Cost</span><span class="chevron">↗</span></button></li>
+        <li class="nav-item"><button class="nav-link" onclick="location.href='greedy.html'"><span><span class="dot"></span>Greedy Best-First</span><span class="chevron">↗</span></button></li>
+        <li class="nav-item"><button class="nav-link" onclick="location.href='a_star.html'"><span><span class="dot"></span>A* Search</span><span class="chevron">↗</span></button></li>
+        <li class="nav-item"><button class="nav-link" onclick="location.href='a_o_star.html'"><span><span class="dot"></span>AO* Algorithm</span><span class="chevron">↗</span></button></li>
+      </ul>
+    </div>
+
+    <div class="sidebar-footer">
+      <span><strong>Course:</strong> Artificial Intelligence</span>
+      <span><strong>Topic:</strong> Search Algorithms</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- DASHBOARD PAGE -->
+    <section id="page-dashboard" class="page active">
+      <div class="page-header">
+        <div>
+          <div class="badge-pill">
+            <span class="badge-pill-dot"></span>
+            INTERACTIVE VIRTUAL LAB
+          </div>
+          <h2>Welcome to AI Search Virtual Lab</h2>
+          <p>
+            Explore classic AI search algorithms through visual simulations.
+            Each experiment lets you tweak inputs, step through the algorithm and
+            observe how paths and costs evolve in real time.
+          </p>
+        </div>
+      </div>
+
+      <div class="card-grid">
+        <article class="exp-card">
+          <div class="exp-icon">B</div>
+          <div class="exp-title">Breadth First Search (BFS)</div>
+          <div class="exp-sub">Level-order exploration on unweighted graphs; guarantees shortest path in terms of edges.</div>
+          <div class="exp-meta">
+            <span class="chip">Uninformed</span>
+            <span>Experiment 1</span>
+          </div>
+          <a class="exp-link" href="bfs.html">
+            <span class="icon">▶</span><span>Open BFS Experiment</span>
+          </a>
+        </article>
+
+        <article class="exp-card">
+          <div class="exp-icon">D</div>
+          <div class="exp-title">Depth First Search (DFS)</div>
+          <div class="exp-sub">Recursive / stack-based traversal that dives deep into a branch before backtracking.</div>
+          <div class="exp-meta">
+            <span class="chip">Uninformed</span>
+            <span>Experiment 2</span>
+          </div>
+          <a class="exp-link" href="dfs.html">
+            <span class="icon">▶</span><span>Open DFS Experiment</span>
+          </a>
+        </article>
+
+        <article class="exp-card">
+          <div class="exp-icon">U</div>
+          <div class="exp-title">Uniform Cost Search</div>
+          <div class="exp-sub">Cost-based expansion equivalent to Dijkstra's algorithm; finds optimal paths in weighted graphs.</div>
+          <div class="exp-meta">
+            <span class="chip">Optimal</span>
+            <span>Experiment 3</span>
+          </div>
+          <a class="exp-link" href="ucs.html">
+            <span class="icon">▶</span><span>Open UCS Experiment</span>
+          </a>
+        </article>
+
+        <article class="exp-card">
+          <div class="exp-icon">G</div>
+          <div class="exp-title">Greedy Best-First Search</div>
+          <div class="exp-sub">Heuristic-driven search that always chases the node that “looks” closest to the goal.</div>
+          <div class="exp-meta">
+            <span class="chip">Heuristic</span>
+            <span>Experiment 4</span>
+          </div>
+          <a class="exp-link" href="greedy.html">
+            <span class="icon">▶</span><span>Open Greedy Experiment</span>
+          </a>
+        </article>
+
+        <article class="exp-card">
+          <div class="exp-icon">A*</div>
+          <div class="exp-title">A* Search Algorithm</div>
+          <div class="exp-sub">Combines path cost and heuristic estimate via f(n) = g(n) + h(n) to find optimal solutions efficiently.</div>
+          <div class="exp-meta">
+            <span class="chip">Optimal + Heuristic</span>
+            <span>Experiment 5</span>
+          </div>
+          <a class="exp-link" href="a_star.html">
+            <span class="icon">▶</span><span>Open A* Experiment</span>
+          </a>
+        </article>
+
+        <article class="exp-card">
+          <div class="exp-icon">AO</div>
+          <div class="exp-title">AO* on AND-OR Graphs</div>
+          <div class="exp-sub">Best-first search on AND-OR graphs where some nodes represent multiple subgoals.</div>
+          <div class="exp-meta">
+            <span class="chip">Advanced</span>
+            <span>Experiment 6</span>
+          </div>
+          <a class="exp-link" href="a_o_star.html">
+            <span class="icon">▶</span><span>Open AO* Experiment</span>
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <!-- ABOUT PAGE -->
+    <section id="page-about" class="page">
+      <div class="page-header">
+        <div>
+          <div class="badge-pill">
+            <span class="badge-pill-dot"></span>
+            LAB OVERVIEW
+          </div>
+          <h2>About This Virtual AI Lab</h2>
+          <p>
+            This platform is designed to mimic the feel of a real university virtual lab,
+            but focused entirely on AI search. Students can read the theory, perform
+            interactive simulations, and record observations for each algorithm.
+          </p>
+        </div>
+      </div>
+
+      <div class="about-wrapper">
+        <div>
+          <h3>Learning Outcomes</h3>
+          <p>After performing all the experiments, a student will be able to:</p>
+          <ul>
+            <li>Differentiate between uninformed and informed search strategies.</li>
+            <li>Trace BFS, DFS, Uniform Cost, Greedy, A* and AO* step-by-step on a given graph.</li>
+            <li>Compare algorithms based on completeness, optimality and time / space complexity.</li>
+            <li>Understand the role of heuristics and admissibility in informed search.</li>
+            <li>Explain how AND-OR graphs are solved using the AO* algorithm.</li>
+          </ul>
+
+          <h3 style="margin-top:14px;">Structure of Each Experiment</h3>
+          <ul>
+            <li>Theory section explaining idea, properties and applications.</li>
+            <li>Procedure describing steps to run the simulation.</li>
+            <li>Interactive visualisation with editable inputs.</li>
+            <li>Observation space to note paths, costs and behaviour.</li>
+          </ul>
+        </div>
+
+        <div class="about-right">
+          <div>
+            <h3>Lab Snapshot</h3>
+            <p>Summary of what this mini-lab covers.</p>
+            <div class="stat-row">
+              <div class="stat-pill">
+                <span class="label">Experiments</span>
+                <strong>06</strong>
+                <div>Core AI search algorithms</div>
+              </div>
+              <div class="stat-pill">
+                <span class="label">Category</span>
+                <strong>Search</strong>
+                <div>Classical AI techniques</div>
+              </div>
+            </div>
+          </div>
+          <div class="about-right-footer">
+            Designed to be easily extendable – you can plug in new algorithms such as
+            Iterative Deepening, Hill Climbing or Genetic Algorithms using the same UI style.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  // simple sidebar page switching
+  const navButtons = document.querySelectorAll('.nav-link[data-page]');
+  const pages = {
+    dashboard: document.getElementById('page-dashboard'),
+    about: document.getElementById('page-about')
+  };
+
+  navButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const page = btn.getAttribute('data-page');
+      if (!page) return;
+
+      navButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      Object.keys(pages).forEach(key => {
+        pages[key].classList.toggle('active', key === page);
+      });
+    });
+  });
+</script>
+</body>
+</html>
